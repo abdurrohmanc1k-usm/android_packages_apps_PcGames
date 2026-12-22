@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Games</string>
+
+    <string name="shelf_android">Android games</string>
+    <string name="shelf_linux">Linux games</string>
+    <string name="source_android">Android</string>
+    <string name="source_linux">Linux, %1$s</string>
+    <string name="hint_options">Options</string>
+    <string name="hint_search">Search</string>
+    <string name="search_hint">Game name</string>
+    <string name="empty_library">No games yet. Games you install from the Play Store or in a Linux container show up here.</string>
+    <string name="empty_search">No game matches \"%1$s\".</string>
+
+    <string name="action_play">Play</string>
+    <string name="action_key_mapper">Key mapper</string>
+    <string name="action_info">App info</string>
+    <string name="action_uninstall">Uninstall</string>
+    <string name="cannot_open">%1$s could not be opened.</string>
+
+    <string name="replay_title">Instant replay</string>
+    <string name="replay_summary">Keeps the last moments of the screen and the sound, ready to save in Movies/Replays.</string>
+    <string name="replay_status_off">Replay is off.</string>
+    <string name="replay_status_recording">Replay is on. Save it from here or from its notification.</string>
+    <string name="replay_no_encoder">Replay needs the graphics card\'s video encoder, which this PC does not have or has turned off.</string>
+    <string name="replay_failed">Replay stopped. Turn it on again to keep recording.</string>
+    <string name="replay_turn_on">Turn on</string>
+    <string name="replay_turn_off">Turn off</string>
+    <string name="replay_save">Save replay</string>
+    <string name="replay_length">Length</string>
+    <string name="replay_small_pc">On this PC, replays keep up to 1 minute.</string>
+    <string name="length_seconds">%1$d seconds</string>
+    <string name="length_minutes">%1$d min</string>
+    <string name="replay_chip_on">Replay on</string>
+    <string name="replay_chip_off">Replay off</string>
+    <string name="replay_recording_title">Replay is on</string>
+    <string name="replay_recording_text">Keeping the last %1$d seconds.</string>
+    <string name="replay_saved">Replay saved in Movies/Replays.</string>
+    <string name="replay_save_failed">The replay could not be saved. Try again.</string>
+    <string name="channel_recording">Replay running</string>
+    <string name="channel_notices">Saved replays</string>
+</resources>

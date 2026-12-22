@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Games shows the replay's notification (recording, saved); granted up front, and the person can still
+     revoke it. -->
+<exceptions>
+    <exception package="org.lineageos.pcgames">
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+    </exception>
+</exceptions>

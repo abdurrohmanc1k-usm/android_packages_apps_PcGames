@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Games: the game hub (Android and Linux games, made for the controller) and the instant replay. A privileged
+     app signed with the platform key, so PcWayland's and the key mapper's signature permissions are granted. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.pcgames">
+
+    <!-- Opening Linux games and their info and uninstall pages (PcWayland's LaunchAction, LinuxAppInfoActivity,
+         UninstallActivity) and reading them (LinuxGamesProvider), as launchers do. -->
+    <uses-permission android:name="android.permission.ACCESS_SHORTCUTS" />
+    <!-- Which games have a key mapper profile (ProfilesProvider). -->
+    <uses-permission android:name="org.lineageos.pckeymapper.permission.READ_PROFILES" />
+    <!-- Uninstall from a game's options. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Replay: the display mirrored into the encoder without a MediaProjection prompt (privileged). -->
+    <uses-permission android:name="android.permission.CAPTURE_VIDEO_OUTPUT" />
+    <!-- Replay: the PC's sound through an audio policy of its own (privileged). -->
+    <uses-permission android:name="android.permission.CAPTURE_AUDIO_OUTPUT" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_ROUTING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Replay: started again after a restart, from the unlock broadcast (privileged). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Saving the replay from the system's shortcuts (ReplayCommandReceiver). Signature only: no other app may
+         make the PC save what is on the screen. -->
+    <permission
+        android:name="org.lineageos.pcgames.permission.CONTROL_REPLAY"
+        android:protectionLevel="signature" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <provider android:authorities="org.lineageos.pcwayland.games" />
+        <provider android:authorities="org.lineageos.pckeymapper.profiles" />
+        <package android:name="org.lineageos.pcwayland" />
+        <package android:name="org.lineageos.pckeymapper" />
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:allowBackup="false"
+        android:theme="@style/Theme.PcGames">
+        <activity
+            android:name=".HubActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The controller's Home button (KeyGestureController) and the replay's notification. -->
+            <intent-filter>
+                <action android:name="org.lineageos.pcgames.action.OPEN_HUB" />
+                <action android:name="org.lineageos.pcgames.action.REPLAY_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".replay.ReplayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <receiver
+            android:name=".replay.ReplayBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".replay.ReplayCommandReceiver"
+            android:exported="true"
+            android:permission="org.lineageos.pcgames.permission.CONTROL_REPLAY">
+            <intent-filter>
+                <action android:name="org.lineageos.pcgames.action.SAVE_REPLAY" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

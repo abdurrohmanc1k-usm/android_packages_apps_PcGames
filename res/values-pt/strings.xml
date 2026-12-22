@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jogos</string>
+
+    <string name="shelf_android">Jogos Android</string>
+    <string name="shelf_linux">Jogos Linux</string>
+    <string name="source_android">Android</string>
+    <string name="source_linux">Linux, %1$s</string>
+    <string name="hint_options">Opções</string>
+    <string name="hint_search">Buscar</string>
+    <string name="search_hint">Nome do jogo</string>
+    <string name="empty_library">Nenhum jogo ainda. Os jogos que você instalar pela Play Store ou num container Linux aparecem aqui.</string>
+    <string name="empty_search">Nenhum jogo com \"%1$s\".</string>
+
+    <string name="action_play">Jogar</string>
+    <string name="action_key_mapper">Mapeador de teclas</string>
+    <string name="action_info">Informações do app</string>
+    <string name="action_uninstall">Desinstalar</string>
+    <string name="cannot_open">Não foi possível abrir %1$s.</string>
+
+    <string name="replay_title">Replay instantâneo</string>
+    <string name="replay_summary">Guarda os últimos momentos da tela e do som, prontos para salvar em Movies/Replays.</string>
+    <string name="replay_status_off">O replay está desligado.</string>
+    <string name="replay_status_recording">O replay está ligado. Salve por aqui ou pela notificação.</string>
+    <string name="replay_no_encoder">O replay precisa do codificador de vídeo da placa de vídeo, que este PC não tem ou está desligado.</string>
+    <string name="replay_failed">O replay parou. Ligue de novo para continuar gravando.</string>
+    <string name="replay_turn_on">Ligar</string>
+    <string name="replay_turn_off">Desligar</string>
+    <string name="replay_save">Salvar replay</string>
+    <string name="replay_length">Duração</string>
+    <string name="replay_small_pc">Neste PC, o replay guarda até 1 minuto.</string>
+    <string name="length_seconds">%1$d segundos</string>
+    <string name="length_minutes">%1$d min</string>
+    <string name="replay_chip_on">Replay ligado</string>
+    <string name="replay_chip_off">Replay desligado</string>
+    <string name="replay_recording_title">O replay está ligado</string>
+    <string name="replay_recording_text">Guardando os últimos %1$d segundos.</string>
+    <string name="replay_saved">Replay salvo em Movies/Replays.</string>
+    <string name="replay_save_failed">Não foi possível salvar o replay. Tente de novo.</string>
+    <string name="channel_recording">Replay em andamento</string>
+    <string name="channel_notices">Replays salvos</string>
+</resources>
