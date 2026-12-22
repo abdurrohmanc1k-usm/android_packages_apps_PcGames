@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Handler
@@ -19,6 +18,7 @@ import org.lineageos.pcgames.HubActivity
 import org.lineageos.pcgames.R
 import org.lineageos.pcgames.core.EncodedSample
 import org.lineageos.pcgames.core.ReplayBuffer
+import org.lineageos.pcgames.core.ReplayDuration
 import org.lineageos.pcgames.core.ReplayPlan
 import org.lineageos.pcgames.core.VideoSize
 
@@ -55,7 +55,7 @@ class ReplayService : Service() {
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
             val current = session ?: return
-            if (sizeOfDisplay() != current.size) restart()
+            if (ReplayState.videoSize(this@ReplayService) != current.size) restart()
         }
     }
 
@@ -80,7 +80,7 @@ class ReplayService : Service() {
     private fun restart() {
         endSession()
         if (!ScreenEncoder.isAvailable()) return refuse(ReplayStatus.NO_ENCODER, R.string.replay_no_encoder)
-        val size = sizeOfDisplay()
+        val size = ReplayState.videoSize(this)
         val seconds = ReplayState.lengthSeconds(this)
         val buffer = ReplayBuffer(seconds * 1_000_000L, ReplayPlan.maxBufferBytes(seconds, ReplayPlan.videoBitrateFor(size)))
         val video = ScreenEncoder(displays, size, resources.displayMetrics.densityDpi, handler, buffer::add) { handler.post(::fail) }
@@ -94,6 +94,7 @@ class ReplayService : Service() {
         val audio = SystemAudioEncoder(this, buffer::add) { Log.w(TAG, "replay: system audio stopped: $it") }
             .takeIf { runCatching { it.start() }.getOrDefault(false) }
         session = Session(size, buffer, video, audio)
+        ReplayState.bufferBytes = { buffer.sizeBytes }
         displays.registerDisplayListener(displayListener, handler)
         ReplayState.report(ReplayStatus.RECORDING)
         Log.i(TAG, "replay: recording ${size.width}x${size.height}, $seconds s, audio ${audio != null}")
@@ -123,6 +124,7 @@ class ReplayService : Service() {
     private fun endSession() {
         val ended = session ?: return
         session = null
+        ReplayState.bufferBytes = { 0L }
         displays.unregisterDisplayListener(displayListener)
         ended.video.stop()
         ended.audio?.stop()
@@ -144,19 +146,12 @@ class ReplayService : Service() {
         }
     }
 
-    private fun sizeOfDisplay(): VideoSize {
-        val point = Point()
-        @Suppress("DEPRECATION")
-        displays.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(point)
-        return VideoSize.cappedTo1080p(point.x, point.y)
-    }
-
     private fun recordingNotification(): Notification {
         createChannels()
         return Notification.Builder(this, CHANNEL_RECORDING)
             .setSmallIcon(R.drawable.ic_replay)
             .setContentTitle(getString(R.string.replay_recording_title))
-            .setContentText(getString(R.string.replay_recording_text, ReplayState.lengthSeconds(this)))
+            .setContentText(getString(R.string.replay_recording_text, ReplayDuration.format(ReplayState.lengthSeconds(this))))
             .setContentIntent(openHub())
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, getString(R.string.replay_save), command(ACTION_SAVE)).build())

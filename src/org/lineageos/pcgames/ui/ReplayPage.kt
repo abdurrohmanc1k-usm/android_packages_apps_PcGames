@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,11 +38,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.lineageos.pcgames.HubViewModel
 import org.lineageos.pcgames.Page
 import org.lineageos.pcgames.R
+import org.lineageos.pcgames.core.ReplayDuration
 import org.lineageos.pcgames.core.ReplayPlan
+import org.lineageos.pcgames.core.ReplayResolution
 import org.lineageos.pcgames.replay.ReplayState
 import org.lineageos.pcgames.replay.ReplayStatus
 
@@ -46,6 +54,15 @@ private val STATUS_TEXTS = mapOf(
     ReplayStatus.RECORDING to R.string.replay_status_recording,
     ReplayStatus.NO_ENCODER to R.string.replay_no_encoder,
     ReplayStatus.FAILED to R.string.replay_failed,
+)
+
+private val RESOLUTION_LABELS = mapOf(
+    ReplayResolution.P1440 to "1440p",
+    ReplayResolution.P1080 to "1080p",
+    ReplayResolution.P900 to "900p",
+    ReplayResolution.P720 to "720p",
+    ReplayResolution.P540 to "540p",
+    ReplayResolution.P480 to "480p",
 )
 
 /** The chip at the top of the games: whether the replay records, and the way to its page. */
@@ -71,28 +88,43 @@ fun ReplayChip(onOpen: () -> Unit) {
     }
 }
 
-/** Turning the replay on and off, how long it keeps, and saving now. B goes back to the games. */
+/**
+ * Turning the replay on and off, saving now, the output resolution and how long it keeps (a shortcut or a
+ * typed length). B goes back to the games.
+ */
 @Composable
 fun ReplayPage(model: HubViewModel) {
     val context = LocalContext.current
     val status by ReplayState.status.collectAsState()
     var isEnabled by remember { mutableStateOf(ReplayState.isEnabled(context)) }
+    var resolution by remember { mutableStateOf(ReplayState.resolution(context)) }
     var seconds by remember { mutableIntStateOf(ReplayState.lengthSeconds(context)) }
-    val lengths = remember { ReplayState.lengthsOffered(context) }
+    var maxSeconds by remember { mutableIntStateOf(ReplayState.maxSeconds(context)) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val display = remember { ReplayState.displaySize(context) }
     val first = remember { FocusRequester() }
     BackHandler { model.show(Page.GAMES) }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     // The service turns the setting off by itself when it cannot record.
     LaunchedEffect(status) { isEnabled = ReplayState.isEnabled(context) }
 
+    val restarted = stringResource(R.string.replay_restarted)
+    // After a change of the settings: the length now used, and whether the recording started over.
+    val onChanged = { message: String?, wasRecording: Boolean ->
+        seconds = ReplayState.lengthSeconds(context)
+        maxSeconds = ReplayState.maxSeconds(context)
+        note = listOfNotNull(message, restarted.takeIf { wasRecording }).joinToString(" ").ifEmpty { null }
+    }
+
     Box(Modifier.fillMaxSize().background(HubColors.night)) {
         Column(
-            Modifier.padding(horizontal = 56.dp, vertical = 40.dp).width(560.dp),
+            Modifier.padding(horizontal = 56.dp, vertical = 40.dp).width(600.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.replay_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = HubColors.text)
             Text(stringResource(R.string.replay_summary), style = MaterialTheme.typography.bodyLarge, color = HubColors.muted)
             Text(stringResource(STATUS_TEXTS.getValue(status)), style = MaterialTheme.typography.bodyLarge, color = HubColors.tide)
+            note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = HubColors.ember) }
             Spacer(Modifier.height(8.dp))
             OptionRow(
                 stringResource(if (isEnabled) R.string.replay_turn_off else R.string.replay_turn_on),
@@ -103,19 +135,83 @@ fun ReplayPage(model: HubViewModel) {
                 Modifier.focusRequester(first),
             )
             OptionRow(stringResource(R.string.replay_save), { ReplayState.save(context) })
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.replay_length), style = MaterialTheme.typography.titleMedium, color = HubColors.text)
-            lengths.forEach { length ->
+
+            SectionTitle(R.string.replay_resolution)
+            ReplayResolution.offeredFor(display.x, display.y).forEach { choice ->
+                val size = choice.sizeFor(display.x, display.y)
+                val label = RESOLUTION_LABELS[choice] ?: stringResource(R.string.resolution_screen)
+                // A saved resolution as large as this display or larger records at the display's size.
+                val isChosen = choice == resolution || (choice == ReplayResolution.SCREEN && !resolution.isBelow(display.x, display.y))
+                OptionRow(stringResource(R.string.resolution_label, label, size.width, size.height), {
+                    val wasRecording = ReplayState.isRecording()
+                    resolution = choice
+                    ReplayState.setResolution(context, choice)
+                    onChanged(null, wasRecording)
+                }, isSelected = isChosen)
+            }
+
+            SectionTitle(R.string.replay_length)
+            ReplayPlan.LENGTHS_SECONDS.filter { it <= maxSeconds }.forEach { length ->
                 OptionRow(lengthLabel(length), {
+                    val wasRecording = ReplayState.isRecording()
                     ReplayState.setLengthSeconds(context, length)
-                    seconds = length
+                    onChanged(null, wasRecording)
                 }, isSelected = length == seconds)
             }
-            if (lengths.last() < ReplayPlan.LENGTHS_SECONDS.last()) {
-                Text(stringResource(R.string.replay_small_pc), style = MaterialTheme.typography.bodyMedium, color = HubColors.muted)
-            }
+            LengthField(seconds, onChanged)
+            Text(
+                stringResource(R.string.replay_max_length, ReplayDuration.format(maxSeconds)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = HubColors.muted,
+            )
         }
     }
+}
+
+/**
+ * A length typed by hand: "1:30" or "1,5" (minutes). Under 15 seconds becomes 15 seconds; over what the memory
+ * allows at this resolution becomes the most it allows, and the page says so.
+ */
+@Composable
+private fun LengthField(seconds: Int, onChanged: (String?, Boolean) -> Unit) {
+    val context = LocalContext.current
+    var text by remember(seconds) { mutableStateOf(ReplayDuration.format(seconds)) }
+    var isWrong by remember { mutableStateOf(false) }
+    val minText = stringResource(R.string.replay_length_min, ReplayPlan.MIN_SECONDS)
+    val cappedText = stringResource(R.string.replay_length_capped)
+    val apply = apply@{
+        val requested = ReplayDuration.parse(text)
+        isWrong = requested == null
+        requested ?: return@apply
+        val wasRecording = ReplayState.isRecording()
+        val used = ReplayState.setLengthSeconds(context, requested)
+        val messages = mapOf(
+            (requested < ReplayPlan.MIN_SECONDS) to minText,
+            (used < requested) to cappedText.format(ReplayDuration.format(used)),
+        )
+        text = ReplayDuration.format(used)
+        onChanged(messages[true], wasRecording)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            isWrong = false
+        },
+        singleLine = true,
+        isError = isWrong,
+        label = { Text(stringResource(R.string.replay_length_custom)) },
+        supportingText = { if (isWrong) Text(stringResource(R.string.replay_length_wrong)) },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { apply() }),
+        modifier = Modifier.width(320.dp),
+    )
+}
+
+@Composable
+private fun SectionTitle(text: Int) {
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(text), style = MaterialTheme.typography.titleMedium, color = HubColors.text)
 }
 
 @Composable

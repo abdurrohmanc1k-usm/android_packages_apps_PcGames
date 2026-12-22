@@ -49,16 +49,27 @@ one for state. It does not follow any other console or desktop interface.
 Off by default; the person turns it on in the hub's replay page (the chip at the top right). It then runs as
 `ReplayService`, a foreground service of type `mediaProjection` with its notification (save, turn off) for as
 long as it records, and starts again after a restart (`ReplayBootReceiver`, on `USER_UNLOCKED`) while it stays
-on. Lengths: 30 seconds, 1, 2 or 5 minutes, 1 minute by default. PCs with 8 GB of memory or less offer up to
-1 minute (`core/ReplayPlan.kt`).
+on.
+
+Settings, kept for the next start (`ReplayState`, `core/ReplayPlan.kt`); changing one while it records starts
+the recording over, and the page says so:
+
+- Resolution: Screen (the display's own size), 1440p, 1080p, 900p, 720p, 540p or 480p, by the short side of the
+  picture and in the display's shape (1080p is 1728 x 1080 on a 2560 x 1600 screen). The page offers the
+  display's size and the resolutions below it; a saved one as large as the display or larger records at the
+  display's size. The default is 1080p, which is the display's size on smaller screens. The bitrate follows
+  the area: 12 Mbit/s at 1080p, never under 2 Mbit/s.
+- Length: 30 seconds, 1, 2 or 5 minutes, or a length typed as minutes and seconds (`1:30`) or minutes
+  (`1,5` or `1.5`), at least 15 seconds; 1 minute by default. The most it keeps is what fits in a quarter of the
+  memory free when it starts, at the chosen resolution's bitrate with room for overshoot, in steps of 5 seconds:
+  about 4 minutes at 1080p with 2 GB free. A length over that becomes that, and the page shows it.
 
 How it records:
 
 - Video (`ScreenEncoder`): a `VirtualDisplay` with `VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR` (allowed by
   `CAPTURE_VIDEO_OUTPUT`, so there is no MediaProjection prompt) mirrors the default display into the input
   surface of `c2.pc.avc.encoder`, the GPU's H.264 encoder, so the frames go from the compositor to the encoder
-  as GPU buffers. The size is the display's, made smaller to fit 1920 x 1080; 60 frames per second; 12 Mbit/s
-  at 1080p and less in proportion below; a key frame every 2 seconds, and a repeated frame after 100 ms of a still
+  as GPU buffers. Both have the chosen resolution's size; 60 frames per second; a key frame every 2 seconds, and a repeated frame after 100 ms of a still
   screen so the key frames keep coming. Windows of Linux apps are Android windows, so they are in the mirror.
   Content that protects itself (`FLAG_SECURE`, DRM video) comes out black, as in any recording. A new resolution
   or a rotation starts the recording over at the new size.
@@ -91,8 +102,8 @@ granted up front (`etc/pc-games-default-permissions.xml`) and can be revoked.
 ## Files
 
 ```
-core/src/.../core/   Game (sources, shelves, search), CoverColors, ReplayBuffer, ReplayPlan (lengths, size,
-                     bitrate, memory), ReplayNames
+core/src/.../core/   Game (sources, shelves, search), CoverColors, ReplayBuffer, ReplayPlan (resolutions, lengths,
+                     typed lengths, bitrate, memory), ReplayNames
 src/.../             HubActivity, HubViewModel, GameSources, GameActions
 src/.../ui/          Theme, GamesPage, GameCard, Overlays (search, options), ReplayPage
 src/.../replay/      ReplayService, ScreenEncoder, SystemAudioEncoder, ReplaySaver, ReplayState, ReplayReceivers

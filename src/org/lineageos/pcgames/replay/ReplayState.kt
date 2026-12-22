@@ -3,22 +3,33 @@ package org.lineageos.pcgames.replay
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Point
+import android.hardware.display.DisplayManager
+import android.view.Display
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.lineageos.pcgames.core.ReplayPlan
+import org.lineageos.pcgames.core.ReplayResolution
+import org.lineageos.pcgames.core.VideoSize
 
 /** What the replay is doing now, for the hub's replay page and its chip. */
 enum class ReplayStatus { OFF, RECORDING, NO_ENCODER, FAILED }
 
 /**
- * The replay's settings (off by default, 1 minute) and its live status. The service and the hub run in the
- * same process, so the status is a plain StateFlow the service writes.
+ * The replay's settings (off by default, 1 minute, the display's size limited to 1080p) and its live status.
+ * The service and the hub run in the same process, so the status is a plain StateFlow the service writes.
+ * The settings are kept and apply each time the replay starts; changing one while it records starts it over.
  */
 object ReplayState {
     private const val PREFS = "replay"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_SECONDS = "seconds"
+    private const val KEY_RESOLUTION = "resolution"
     private val statusState = MutableStateFlow(ReplayStatus.OFF)
+
+    // The memory the running replay's buffer holds: it is free again once the replay starts over.
+    @Volatile
+    internal var bufferBytes: () -> Long = { 0L }
 
     val status: StateFlow<ReplayStatus> get() = statusState
 
@@ -28,11 +39,24 @@ object ReplayState {
 
     fun isEnabled(context: Context) = prefs(context).getBoolean(KEY_ENABLED, false)
 
-    /** The length kept, limited to what this PC's memory allows. */
-    fun lengthSeconds(context: Context) =
-        ReplayPlan.lengthFor(prefs(context).getInt(KEY_SECONDS, ReplayPlan.DEFAULT_SECONDS), totalMemory(context))
+    fun resolution(context: Context): ReplayResolution = ReplayResolution.named(prefs(context).getString(KEY_RESOLUTION, null))
 
-    fun lengthsOffered(context: Context) = ReplayPlan.lengthsFor(totalMemory(context))
+    /** The display's size in pixels (the default display, which the replay mirrors). */
+    fun displaySize(context: Context): Point = Point().also {
+        @Suppress("DEPRECATION")
+        context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it)
+    }
+
+    /** The size the replay records at: the chosen resolution on this display. */
+    fun videoSize(context: Context): VideoSize = displaySize(context).let { resolution(context).sizeFor(it.x, it.y) }
+
+    /** The longest replay the memory free now allows at the chosen resolution. */
+    fun maxSeconds(context: Context): Int =
+        ReplayPlan.maxSecondsFor(ReplayPlan.videoBitrateFor(videoSize(context)), availableMemory(context) + bufferBytes())
+
+    /** The length kept: the chosen one, limited to what the memory allows at the chosen resolution. */
+    fun lengthSeconds(context: Context) =
+        ReplayPlan.lengthFor(prefs(context).getInt(KEY_SECONDS, ReplayPlan.DEFAULT_SECONDS), maxSeconds(context))
 
     /** Turns the replay on or off and starts or stops its service. */
     fun setEnabled(context: Context, isEnabled: Boolean) {
@@ -45,14 +69,29 @@ object ReplayState {
         prefs(context).edit().putBoolean(KEY_ENABLED, false).apply()
     }
 
-    /** A new length: a running replay starts over with it, since the buffer's size depends on it. */
-    fun setLengthSeconds(context: Context, seconds: Int) {
-        prefs(context).edit().putInt(KEY_SECONDS, seconds).apply()
-        if (isEnabled(context)) send(context, ReplayService.ACTION_START)
+    /**
+     * A new length, kept as the length used: one over what the memory allows becomes the most it allows.
+     * Returns the length used. A running replay starts over with it (the buffer's size depends on it).
+     */
+    fun setLengthSeconds(context: Context, seconds: Int): Int {
+        val used = ReplayPlan.lengthFor(seconds, maxSeconds(context))
+        prefs(context).edit().putInt(KEY_SECONDS, used).apply()
+        restartIfRecording(context)
+        return used
     }
 
+    /** A new resolution; a running replay starts over at it. The length is limited again for it. */
+    fun setResolution(context: Context, resolution: ReplayResolution) {
+        prefs(context).edit().putString(KEY_RESOLUTION, resolution.name).commit()
+        prefs(context).edit().putInt(KEY_SECONDS, lengthSeconds(context)).apply()
+        restartIfRecording(context)
+    }
+
+    /** True when a change of the settings now starts the recording over. */
+    fun isRecording() = status.value == ReplayStatus.RECORDING
+
     fun save(context: Context) {
-        if (status.value == ReplayStatus.RECORDING) send(context, ReplayService.ACTION_SAVE)
+        if (isRecording()) send(context, ReplayService.ACTION_SAVE)
     }
 
     /** Starts the service again after a restart of the PC, when the person left the replay on. */
@@ -60,15 +99,19 @@ object ReplayState {
         if (isEnabled(context)) send(context, ReplayService.ACTION_START)
     }
 
+    private fun restartIfRecording(context: Context) {
+        if (isEnabled(context) && isRecording()) send(context, ReplayService.ACTION_START)
+    }
+
     private fun send(context: Context, action: String) {
         val intent = Intent(context, ReplayService::class.java).setAction(action)
         if (action == ReplayService.ACTION_START) return context.startForegroundService(intent).let {}
         // Stop and save only reach a running service, which is in the foreground: a stopped one has nothing to do.
-        if (status.value == ReplayStatus.RECORDING) runCatching { context.startService(intent) }
+        if (isRecording()) runCatching { context.startService(intent) }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun totalMemory(context: Context): Long =
-        ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem
+    private fun availableMemory(context: Context): Long =
+        ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.availMem
 }
