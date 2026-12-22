@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Игры</string>
+
+    <string name="shelf_android">Игры Android</string>
+    <string name="shelf_linux">Игры Linux</string>
+    <string name="source_android">Android</string>
+    <string name="source_linux">Linux, %1$s</string>
+    <string name="hint_options">Параметры</string>
+    <string name="hint_search">Поиск</string>
+    <string name="search_hint">Название игры</string>
+    <string name="empty_library">Игр пока нет. Игры, которые вы установите из Google Play или в контейнере Linux, появятся здесь.</string>
+    <string name="empty_search">Нет игр, подходящих под запрос «%1$s».</string>
+
+    <string name="action_play">Играть</string>
+    <string name="action_key_mapper">Маппинг клавиш</string>
+    <string name="action_info">О приложении</string>
+    <string name="action_uninstall">Удалить</string>
+    <string name="cannot_open">Не удалось открыть %1$s.</string>
+
+    <string name="replay_title">Мгновенный повтор</string>
+    <string name="replay_summary">Хранит последние моменты экрана и звука, готовые к сохранению в Movies/Replays.</string>
+    <string name="replay_status_off">Повтор выключен.</string>
+    <string name="replay_status_recording">Повтор включён. Сохраните его здесь или из уведомления.</string>
+    <string name="replay_no_encoder">Для повтора нужен видеокодер видеокарты, которого нет на этом ПК или который отключён.</string>
+    <string name="replay_failed">Повтор остановился. Включите его снова, чтобы продолжить запись.</string>
+    <string name="replay_turn_on">Включить</string>
+    <string name="replay_turn_off">Выключить</string>
+    <string name="replay_save">Сохранить повтор</string>
+    <string name="replay_length">Длительность</string>
+    <string name="replay_resolution">Разрешение</string>
+    <string name="resolution_screen">Экран</string>
+    <string name="resolution_label">%1$s (%2$d x %3$d)</string>
+    <string name="replay_length_custom">Другая длительность (1:30 или 1,5)</string>
+    <string name="replay_length_wrong">Введите минуты и секунды, например 1:30, или минуты, например 1,5.</string>
+    <string name="replay_length_min">Минимальная длительность повтора: %1$d с.</string>
+    <string name="replay_length_capped">Свободной памяти при этом разрешении хватает максимум на %1$s, поэтому повтор хранит %1$s.</string>
+    <string name="replay_max_length">При этом разрешении повтор может хранить до %1$s.</string>
+    <string name="replay_restarted">Повтор начался заново с новыми настройками.</string>
+    <string name="length_seconds">%1$d с</string>
+    <string name="length_minutes">%1$d мин</string>
+    <string name="replay_chip_on">Повтор вкл.</string>
+    <string name="replay_chip_off">Повтор выкл.</string>
+    <string name="replay_recording_title">Повтор включён</string>
+    <string name="replay_recording_text">Сохраняются последние %1$s.</string>
+    <string name="replay_saved">Повтор сохранён в Movies/Replays.</string>
+    <string name="replay_save_failed">Не удалось сохранить повтор. Повторите попытку.</string>
+    <string name="channel_recording">Повтор работает</string>
+    <string name="channel_notices">Сохранённые повторы</string>
+</resources>
