@@ -28,16 +28,17 @@ class HubActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.insetsController?.apply {
-            hide(WindowInsets.Type.systemBars())
-            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
         if (savedInstanceState == null) showRequested(intent)
         setContent {
             GamesTheme {
                 val page by model.page.collectAsState()
                 pages.getValue(page)(model)
             }
+        }
+        // The window's insets controller only exists once the content (and with it the decor view) is set.
+        window.insetsController?.apply {
+            hide(WindowInsets.Type.systemBars())
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
