@@ -48,20 +48,43 @@ enum class ReplayResolution(val shortSide: Int?) {
     }
 }
 
+/**
+ * How the replay encodes the video. [HARDWARE] is the GPU's H.264 encoder at the chosen size and 60 frames per
+ * second. [SOFTWARE] is the platform's H.264 encoder on the processor, only for a GPU without one and only when
+ * the person turns it on: at most 1280 x 720 in the display's shape and 30 frames per second, so the game keeps
+ * most of the processor.
+ */
+enum class ReplayEncoder(val frameRate: Int, private val maxSize: VideoSize?, private val fullHdBitrate: Int) {
+    HARDWARE(60, null, 12_000_000),
+    SOFTWARE(30, VideoSize(1280, 720), 9_000_000),
+    ;
+
+    /** The bitrate at 1080p (12 Mbit/s on the GPU, 9 on the processor), in proportion to the pixels, never under 2 Mbit/s. */
+    fun bitrateFor(size: VideoSize): Int = (fullHdBitrate * size.pixels / FULL_HD_PIXELS).toInt().coerceAtLeast(MIN_VIDEO_BITRATE)
+
+    /** [size] scaled down to fit this encoder's largest size in either orientation, with even sides; as it is when it fits. */
+    fun fit(size: VideoSize): VideoSize {
+        val limit = maxSize ?: return size
+        val scale = minOf(1.0, limit.width.toDouble() / maxOf(size.width, size.height), limit.height.toDouble() / minOf(size.width, size.height))
+        fun even(side: Int) = ((side * scale).toInt() / 2 * 2).coerceAtLeast(2)
+        return VideoSize(even(size.width), even(size.height))
+    }
+
+    private companion object {
+        const val MIN_VIDEO_BITRATE = 2_000_000
+        const val FULL_HD_PIXELS = 1920L * 1080
+    }
+}
+
 /** How long the replay keeps, how much it may keep, and what it costs in memory. */
 object ReplayPlan {
     val LENGTHS_SECONDS = listOf(30, 60, 120, 300)
     const val DEFAULT_SECONDS = 60
     const val MIN_SECONDS = 15
-    const val FRAME_RATE = 60
     const val KEY_FRAME_INTERVAL_SECONDS = 2
     const val AUDIO_BITRATE = 160_000
     const val AUDIO_SAMPLE_RATE = 48_000
     const val AUDIO_CHANNELS = 2
-
-    private const val FULL_HD_BITRATE = 12_000_000
-    private const val MIN_VIDEO_BITRATE = 2_000_000
-    private const val FULL_HD_PIXELS = 1920L * 1080
 
     // Room over the target bitrate before the buffer cuts sooner: encoders overshoot on busy scenes.
     private const val BITRATE_HEADROOM = 1.5
@@ -69,10 +92,6 @@ object ReplayPlan {
     // The share of the memory free when the replay starts that its buffer may take.
     private const val MEMORY_SHARE = 0.25
     private const val MAX_STEP_SECONDS = 5
-
-    /** 12 Mbit/s at 1080p, in proportion to the pixels, never under 2 Mbit/s. */
-    fun videoBitrateFor(size: VideoSize): Int =
-        (FULL_HD_BITRATE * size.pixels / FULL_HD_PIXELS).toInt().coerceAtLeast(MIN_VIDEO_BITRATE)
 
     /** The most memory the buffer may take for [seconds] at [videoBitrate]. */
     fun maxBufferBytes(seconds: Int, videoBitrate: Int): Long =

@@ -22,8 +22,13 @@
     <string name="replay_summary">持续保留最近一段时间的画面与声音，随时可保存到 Movies/Replays。</string>
     <string name="replay_status_off">回放已关闭。</string>
     <string name="replay_status_recording">回放已开启。可在此处或通过通知保存。</string>
-    <string name="replay_no_encoder">回放需要显卡的视频编码器，而此电脑没有该编码器或已将其关闭。</string>
+    <string name="replay_no_encoder">此显卡没有视频编码器，或已将其关闭。若要使用处理器录制，请在回放页面的“软件编码器”中选择它，然后重新开启回放。</string>
     <string name="replay_failed">回放已停止。请重新开启以继续录制。</string>
+    <string name="replay_no_software_encoder">此电脑上没有任何视频编码器能够启动，处理器编码也不行。</string>
+    <string name="replay_software_encoder">软件编码器</string>
+    <string name="replay_software_off">仅使用显卡的编码器</string>
+    <string name="replay_software_on">显卡没有视频编码器时使用处理器</string>
+    <string name="replay_software_summary">会占用更多处理器资源，最高以 720p、每秒 30 帧录制。</string>
     <string name="replay_turn_on">开启</string>
     <string name="replay_turn_off">关闭</string>
     <string name="replay_save">保存回放</string>

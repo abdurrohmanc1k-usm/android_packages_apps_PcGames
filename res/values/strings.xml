@@ -22,8 +22,13 @@
     <string name="replay_summary">Keeps the last moments of the screen and the sound, ready to save in Movies/Replays.</string>
     <string name="replay_status_off">Replay is off.</string>
     <string name="replay_status_recording">Replay is on. Save it from here or from its notification.</string>
-    <string name="replay_no_encoder">Replay needs the graphics card\'s video encoder, which this PC does not have or has turned off.</string>
+    <string name="replay_no_encoder">This graphics card has no video encoder, or it is turned off. To record with the processor, choose it under Software encoder on the replay page and turn the replay on again.</string>
     <string name="replay_failed">Replay stopped. Turn it on again to keep recording.</string>
+    <string name="replay_no_software_encoder">No video encoder could start on this PC, not even on the processor.</string>
+    <string name="replay_software_encoder">Software encoder</string>
+    <string name="replay_software_off">Only the graphics card\'s encoder</string>
+    <string name="replay_software_on">Use the processor when the GPU has no video encoder</string>
+    <string name="replay_software_summary">Uses more of the processor and records at up to 720p and 30 frames per second.</string>
     <string name="replay_turn_on">Turn on</string>
     <string name="replay_turn_off">Turn off</string>
     <string name="replay_save">Save replay</string>

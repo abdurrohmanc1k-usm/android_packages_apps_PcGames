@@ -53,6 +53,7 @@ private val STATUS_TEXTS = mapOf(
     ReplayStatus.OFF to R.string.replay_status_off,
     ReplayStatus.RECORDING to R.string.replay_status_recording,
     ReplayStatus.NO_ENCODER to R.string.replay_no_encoder,
+    ReplayStatus.NO_SOFTWARE_ENCODER to R.string.replay_no_software_encoder,
     ReplayStatus.FAILED to R.string.replay_failed,
 )
 
@@ -63,6 +64,12 @@ private val RESOLUTION_LABELS = mapOf(
     ReplayResolution.P720 to "720p",
     ReplayResolution.P540 to "540p",
     ReplayResolution.P480 to "480p",
+)
+
+// The processor's encoder: off (the GPU's encoder only) or on for a GPU without one.
+private val SOFTWARE_ENCODER_CHOICES = listOf(
+    false to R.string.replay_software_off,
+    true to R.string.replay_software_on,
 )
 
 /** The chip at the top of the games: whether the replay records, and the way to its page. */
@@ -89,8 +96,8 @@ fun ReplayChip(onOpen: () -> Unit) {
 }
 
 /**
- * Turning the replay on and off, saving now, the output resolution and how long it keeps (a shortcut or a
- * typed length). B goes back to the games.
+ * Turning the replay on and off, saving now, the processor's encoder for a GPU without one, the output resolution
+ * and how long it keeps (a shortcut or a typed length). B goes back to the games.
  */
 @Composable
 fun ReplayPage(model: HubViewModel) {
@@ -98,6 +105,7 @@ fun ReplayPage(model: HubViewModel) {
     val status by ReplayState.status.collectAsState()
     var isEnabled by remember { mutableStateOf(ReplayState.isEnabled(context)) }
     var resolution by remember { mutableStateOf(ReplayState.resolution(context)) }
+    var isSoftwareAllowed by remember { mutableStateOf(ReplayState.isSoftwareEncoderAllowed(context)) }
     var seconds by remember { mutableIntStateOf(ReplayState.lengthSeconds(context)) }
     var maxSeconds by remember { mutableIntStateOf(ReplayState.maxSeconds(context)) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -135,6 +143,15 @@ fun ReplayPage(model: HubViewModel) {
                 Modifier.focusRequester(first),
             )
             OptionRow(stringResource(R.string.replay_save), { ReplayState.save(context) })
+
+            SectionTitle(R.string.replay_software_encoder)
+            SOFTWARE_ENCODER_CHOICES.forEach { (isAllowed, label) ->
+                OptionRow(stringResource(label), {
+                    isSoftwareAllowed = isAllowed
+                    onChanged(null, ReplayState.setSoftwareEncoderAllowed(context, isAllowed))
+                }, isSelected = isSoftwareAllowed == isAllowed)
+            }
+            Text(stringResource(R.string.replay_software_summary), style = MaterialTheme.typography.bodyMedium, color = HubColors.muted)
 
             SectionTitle(R.string.replay_resolution)
             ReplayResolution.offeredFor(display.x, display.y).forEach { choice ->

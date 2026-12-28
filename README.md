@@ -59,6 +59,8 @@ the recording over, and the page says so:
   display's size and the resolutions below it; a saved one as large as the display or larger records at the
   display's size. The default is 1080p, which is the display's size on smaller screens. The bitrate follows
   the area: 12 Mbit/s at 1080p, never under 2 Mbit/s.
+- Software encoder: "Only the graphics card's encoder" (the default) or "Use the processor when the GPU has no
+  video encoder". See below.
 - Length: 30 seconds, 1, 2 or 5 minutes, or a length typed as minutes and seconds (`1:30`) or minutes
   (`1,5` or `1.5`), at least 15 seconds; 1 minute by default. The most it keeps is what fits in a quarter of the
   memory free when it starts, at the chosen resolution's bitrate with room for overshoot, in steps of 5 seconds:
@@ -73,9 +75,16 @@ How it records:
   screen so the key frames keep coming. Windows of Linux apps are Android windows, so they are in the mirror.
   Content that protects itself (`FLAG_SECURE`, DRM video) comes out black, as in any recording. A new resolution
   or a rotation starts the recording over at the new size.
-- Without the GPU's encoder (`persist.vendor.pc.hwvideo 0`, or a GPU without one) the replay does not start: it
-  turns itself off and says so in a notification. The software encoder at 60 frames per second would take a core
-  from the game.
+- Without the GPU's encoder (`persist.vendor.pc.hwvideo 0`, a GPU without one such as nouveau, or one that does
+  not start) the replay records only when the person turns on the software encoder on the replay page (off by
+  default, kept in `ReplayState`). Then it uses the platform's H.264 encoder on the processor,
+  `c2.android.avc.encoder` (found by name in `MediaCodecList`; any other software-only H.264 encoder of the
+  system if that one is missing), through the same mirror, buffer and saving: at most 1280 x 720 in the
+  display's shape (the `VirtualDisplay` gets the smaller size and the compositor scales the mirror into it),
+  30 frames per second, 9 Mbit/s at 1080p in proportion to the pixels (4 Mbit/s at 720p). The GPU's encoder
+  always goes first. With the option off the replay does not start: it turns itself off and says in a
+  notification that the option exists. The software encoder at 60 frames per second and full size would take
+  a core from the game, which is why it is opt-in and capped (`ReplayEncoder` in `core/ReplayPlan.kt`).
 - Sound (`SystemAudioEncoder`): what the PC plays, in AAC at 48 kHz stereo, 160 kbit/s. It is the capture
   `AudioPlaybackCaptureConfiguration` makes: a loop back mix of the media, game and unknown usages, so the sound
   still plays. That class needs a MediaProjection; this app registers the same mix as an audio policy of its own
@@ -102,8 +111,8 @@ granted up front (`etc/pc-games-default-permissions.xml`) and can be revoked.
 ## Files
 
 ```
-core/src/.../core/   Game (sources, shelves, search), CoverColors, ReplayBuffer, ReplayPlan (resolutions, lengths,
-                     typed lengths, bitrate, memory), ReplayNames
+core/src/.../core/   Game (sources, shelves, search), CoverColors, ReplayBuffer, ReplayPlan (resolutions,
+                     encoders, lengths, typed lengths, bitrate, memory), ReplayNames
 src/.../             HubActivity, HubViewModel, GameSources, GameActions
 src/.../ui/          Theme, GamesPage, GameCard, Overlays (search, options), ReplayPage
 src/.../replay/      ReplayService, ScreenEncoder, SystemAudioEncoder, ReplaySaver, ReplayState, ReplayReceivers

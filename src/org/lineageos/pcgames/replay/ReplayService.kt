@@ -38,7 +38,15 @@ class ReplayService : Service() {
     private var session: Session? = null
 
     /** One recording: the buffer and the two encoders that fill it. */
-    private class Session(val size: VideoSize, val buffer: ReplayBuffer, val video: ScreenEncoder, val audio: SystemAudioEncoder?)
+    private class Session(val codec: VideoCodec, val size: VideoSize, val buffer: ReplayBuffer, val video: ScreenEncoder) {
+        var audio: SystemAudioEncoder? = null
+    }
+
+    // Why the replay cannot record, by whether the person lets it use the processor's encoder.
+    private val withoutEncoderReasons = mapOf(
+        false to (ReplayStatus.NO_ENCODER to R.string.replay_no_encoder),
+        true to (ReplayStatus.NO_SOFTWARE_ENCODER to R.string.replay_no_software_encoder),
+    )
 
     private val commands: Map<String, () -> Unit> = mapOf(
         ACTION_START to { handler.post(::restart) },
@@ -55,7 +63,7 @@ class ReplayService : Service() {
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
             val current = session ?: return
-            if (ReplayState.videoSize(this@ReplayService) != current.size) restart()
+            if (ReplayState.videoSizeFor(this@ReplayService, current.codec.encoder) != current.size) restart()
         }
     }
 
@@ -79,25 +87,38 @@ class ReplayService : Service() {
 
     private fun restart() {
         endSession()
-        if (!ScreenEncoder.isAvailable()) return refuse(ReplayStatus.NO_ENCODER, R.string.replay_no_encoder)
-        val size = ReplayState.videoSize(this)
         val seconds = ReplayState.lengthSeconds(this)
-        val buffer = ReplayBuffer(seconds * 1_000_000L, ReplayPlan.maxBufferBytes(seconds, ReplayPlan.videoBitrateFor(size)))
-        val video = ScreenEncoder(displays, size, resources.displayMetrics.densityDpi, handler, buffer::add) { handler.post(::fail) }
-        try {
-            video.start()
-        } catch (e: Exception) {
-            Log.w(TAG, "replay: the video encoder did not start: ${e.message}")
-            video.stop()
-            return refuse(ReplayStatus.NO_ENCODER, R.string.replay_no_encoder)
-        }
+        val started = ReplayState.videoCodecs(this).firstNotNullOfOrNull { startVideo(it, seconds) } ?: return refuseWithoutEncoder()
+        val buffer = started.buffer
         val audio = SystemAudioEncoder(this, buffer::add) { Log.w(TAG, "replay: system audio stopped: $it") }
             .takeIf { runCatching { it.start() }.getOrDefault(false) }
-        session = Session(size, buffer, video, audio)
+        started.audio = audio
+        session = started
         ReplayState.bufferBytes = { buffer.sizeBytes }
+        ReplayState.recordingEncoder = started.codec.encoder
         displays.registerDisplayListener(displayListener, handler)
         ReplayState.report(ReplayStatus.RECORDING)
-        Log.i(TAG, "replay: recording ${size.width}x${size.height}, $seconds s, audio ${audio != null}")
+        val size = started.size
+        Log.i(TAG, "replay: recording ${size.width}x${size.height} with ${started.codec.name}, $seconds s, audio ${audio != null}")
+    }
+
+    // The video on one encoder: the new session, or null when the encoder did not start (the next one is tried).
+    private fun startVideo(codec: VideoCodec, seconds: Int): Session? {
+        val size = ReplayState.videoSizeFor(this, codec.encoder)
+        val buffer = ReplayBuffer(seconds * 1_000_000L, ReplayPlan.maxBufferBytes(seconds, codec.encoder.bitrateFor(size)))
+        val video = ScreenEncoder(displays, codec, size, resources.displayMetrics.densityDpi, handler, buffer::add) { handler.post(::fail) }
+        return runCatching { video.start() }
+            .onFailure {
+                Log.w(TAG, "replay: the video encoder ${codec.name} did not start: ${it.message}")
+                video.stop()
+            }
+            .map { Session(codec, size, buffer, video) }
+            .getOrNull()
+    }
+
+    private fun refuseWithoutEncoder() {
+        val (status, message) = withoutEncoderReasons.getValue(ReplayState.isSoftwareEncoderAllowed(this))
+        refuse(status, message)
     }
 
     private fun stopRecording() {
@@ -125,6 +146,7 @@ class ReplayService : Service() {
         val ended = session ?: return
         session = null
         ReplayState.bufferBytes = { 0L }
+        ReplayState.recordingEncoder = null
         displays.unregisterDisplayListener(displayListener)
         ended.video.stop()
         ended.audio?.stop()

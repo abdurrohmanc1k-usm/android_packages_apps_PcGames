@@ -22,8 +22,13 @@
     <string name="replay_summary">Хранит последние моменты экрана и звука, готовые к сохранению в Movies/Replays.</string>
     <string name="replay_status_off">Повтор выключен.</string>
     <string name="replay_status_recording">Повтор включён. Сохраните его здесь или из уведомления.</string>
-    <string name="replay_no_encoder">Для повтора нужен видеокодер видеокарты, которого нет на этом ПК или который отключён.</string>
+    <string name="replay_no_encoder">У этой видеокарты нет видеокодера, или он отключён. Чтобы записывать с помощью процессора, выберите его в разделе «Программный кодировщик» на странице повтора и снова включите повтор.</string>
     <string name="replay_failed">Повтор остановился. Включите его снова, чтобы продолжить запись.</string>
+    <string name="replay_no_software_encoder">На этом ПК не удалось запустить ни один видеокодер, даже на процессоре.</string>
+    <string name="replay_software_encoder">Программный кодировщик</string>
+    <string name="replay_software_off">Только видеокодер видеокарты</string>
+    <string name="replay_software_on">Использовать процессор, если у видеокарты нет видеокодера</string>
+    <string name="replay_software_summary">Сильнее нагружает процессор и записывает не выше 720p и 30 кадров в секунду.</string>
     <string name="replay_turn_on">Включить</string>
     <string name="replay_turn_off">Выключить</string>
     <string name="replay_save">Сохранить повтор</string>

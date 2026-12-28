@@ -22,8 +22,13 @@
     <string name="replay_summary">Guarda os últimos momentos da tela e do som, prontos para salvar em Movies/Replays.</string>
     <string name="replay_status_off">O replay está desligado.</string>
     <string name="replay_status_recording">O replay está ligado. Salve por aqui ou pela notificação.</string>
-    <string name="replay_no_encoder">O replay precisa do codificador de vídeo da placa de vídeo, que este PC não tem ou está desligado.</string>
+    <string name="replay_no_encoder">Esta placa de vídeo não tem codificador de vídeo, ou ele está desligado. Para gravar com o processador, escolha essa opção em Codificador por software na página do replay e ligue o replay de novo.</string>
     <string name="replay_failed">O replay parou. Ligue de novo para continuar gravando.</string>
+    <string name="replay_no_software_encoder">Nenhum codificador de vídeo conseguiu iniciar neste PC, nem no processador.</string>
+    <string name="replay_software_encoder">Codificador por software</string>
+    <string name="replay_software_off">Só o codificador da placa de vídeo</string>
+    <string name="replay_software_on">Usar o processador quando a placa de vídeo não tiver codificador</string>
+    <string name="replay_software_summary">Usa mais o processador e grava em até 720p e 30 quadros por segundo.</string>
     <string name="replay_turn_on">Ligar</string>
     <string name="replay_turn_off">Desligar</string>
     <string name="replay_save">Salvar replay</string>
