@@ -1,5 +1,5 @@
 // PcGames: "Games", the game hub and the instant replay of LineageOS for PCs (our own code). The pure logic
-// (the game list, cover colors, the replay buffer and its plan) is in core/, which builds for the host too.
+// (the game list, cover colors, the replay buffer and its plan, the performance overlay's readings) is in core/, which builds for the host too.
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
@@ -9,6 +9,8 @@ java_library {
     host_supported: true,
     srcs: ["core/src/**/*.kt"],
     sdk_version: "core_current",
+    // The performance overlay reads the processor and graphics load with Task Manager's readers.
+    static_libs: ["PcTaskManagerCore"],
 }
 
 android_app {

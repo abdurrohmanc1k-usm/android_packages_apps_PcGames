@@ -1,9 +1,9 @@
 # Games (PcGames)
 
-The game hub and the instant replay of LineageOS for PCs. The hub is one full-screen place for the PC's games,
-made for a controller: the Android games and the Linux games of the containers, with their art. The instant
-replay keeps the last minutes of the screen and of the sound encoded in memory, and saves them to a video file
-without stopping the game.
+The game hub, the instant replay and the performance overlay of LineageOS for PCs. The hub is one full-screen place
+for the PC's games, made for a controller: the Android games and the Linux games of the containers, with their art.
+The instant replay keeps the last minutes of the screen and of the sound encoded in memory, and saves them to a
+video file without stopping the game.
 
 ## The hub
 
@@ -101,21 +101,74 @@ Saving: from the replay page, from the notification, and from the system's short
 `ReplayCommandReceiver` (`org.lineageos.pcgames.action.SAVE_REPLAY`, signature permission
 `org.lineageos.pcgames.permission.CONTROL_REPLAY`).
 
+## The performance overlay
+
+Off by default; the person turns it on in the hub's overlay page (the "Overlay" chip at the top right). It then runs
+as `HudService`, a foreground service (type `specialUse`) with a quiet notification that has a button to turn it off,
+and starts again after a restart (`HudBootReceiver`, on `USER_UNLOCKED`) while it stays on. The hub had no
+performance numbers before: this is new.
+
+What it shows, once a second, in a small dark box (`hud/HudOverlay.kt`, text from `core/HudPlan.kt`):
+
+- FPS: the frame rate SurfaceFlinger counts for the game's task, from WindowManager's task FPS callback
+  (`registerTaskFpsCallback`, permission `ACCESS_FPS_COUNTER`). It covers the game's whole window tree, SurfaceView
+  included, so it is the rate the game really presents, not the hub's or the overlay's. The system reports it only
+  while frames come; after 2 seconds without a report (a paused game, a loading screen) the overlay shows 0.
+- CPU: the load of the whole machine from `/proc/stat` (Task Manager's `CpuTimes`/`CpuUsage`) and the package
+  temperature: the CPU's hwmon driver by name, from a table of real drivers with the label of their package sensor
+  (`coretemp` "Package id 0", `k10temp` and `zenpower` "Tdie" or "Tctl"), else the `x86_pkg_temp` thermal zone
+  (`CpuTemperatureReader`).
+- GPU: load and temperature from Task Manager's `GpuReader` (amdgpu `gpu_busy_percent`, i915 and xe from their idle
+  counters, the card's hwmon `temp1_input`). nouveau has no load counter: only its temperature shows.
+- Power: the battery's draw while on battery (current times voltage from the health service, `BatteryManager`), and
+  the graphics card's power from its hwmon folder (`power1_average` or `power1_input` on amdgpu and nouveau, the
+  `energy1_input` counter on discrete Intel cards) (`GpuPowerReader`). On an AMD APU the amdgpu number is the whole
+  chip's. A desktop with an integrated Intel GPU has neither, and the line is left out. The processor's own power
+  (RAPL) is not shown: its files are root only since the PLATYPUS side channel.
+- RAM: used and total memory (`ActivityManager.MemoryInfo`).
+
+A measure the PC does not give is left out rather than shown as 0. The core readers keep their earlier reading, so the
+first second after the overlay appears has no loads yet.
+
+Settings (`HudState`, kept for the next start; a change applies at once while it runs):
+
+- Show over: Games (the default: the Android games the hub lists, by category or key mapper profile) or Every app.
+  Windows of Linux games belong to the compositor's app and cannot be told apart from other Linux windows yet, so
+  Linux games need Every app. It never shows over the home screen, recents, the hub or the lock screen.
+- Corner: top left (the default), top right, bottom left or bottom right, in the game's own window: a windowed game
+  on the desktop has it in its window's corner, a full-screen game in the screen's (`HudPlacement`). It follows a
+  window that moves within a second.
+- Text size: small, medium (the default) or large.
+- What it shows: the frame rate only, one row with the frame rate, CPU and GPU, or everything one line each (the
+  default).
+
+How it is drawn: a `TYPE_SECURE_SYSTEM_OVERLAY` window (`INTERNAL_SYSTEM_WINDOW`, granted by the platform signature)
+marked as a trusted overlay, not focusable and not touchable, on the display of the focused task
+(`createWindowContext`). Being trusted, touches go through it to the game without the untrusted overlay block, and
+games that hide other apps' overlays (`HIDE_NON_SYSTEM_OVERLAY_WINDOWS`) do not hide it. The focused task comes from
+`ActivityTaskManager.getFocusedRootTaskInfo` and a `TaskStackListener` (`MANAGE_ACTIVITY_TASKS`); the lock screen
+from `KeyguardManager.addKeyguardLockedStateListener` (`SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE`). It is a system window,
+so the instant replay records it too.
+
 ## Permissions
 
 Privileged (`etc/privapp-permissions-pcgames.xml`): `CAPTURE_VIDEO_OUTPUT`, `CAPTURE_AUDIO_OUTPUT`,
-`MODIFY_AUDIO_ROUTING` and `START_FOREGROUND_SERVICES_FROM_BACKGROUND` (the start after a restart). Signed with
-the platform key, so `ACCESS_SHORTCUTS` and the key mapper's `READ_PROFILES` are granted. `POST_NOTIFICATIONS` is
+`MODIFY_AUDIO_ROUTING` and `START_FOREGROUND_SERVICES_FROM_BACKGROUND` (the start after a restart), and for the
+performance overlay `ACCESS_FPS_COUNTER` and `SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE`. Signed with the platform key, so
+`ACCESS_SHORTCUTS`, the key mapper's `READ_PROFILES`, `INTERNAL_SYSTEM_WINDOW` and `MANAGE_ACTIVITY_TASKS` are
+granted. `POST_NOTIFICATIONS` is
 granted up front (`etc/pc-games-default-permissions.xml`) and can be revoked.
 
 ## Files
 
 ```
 core/src/.../core/   Game (sources, shelves, search), CoverColors, ReplayBuffer, ReplayPlan (resolutions,
-                     encoders, lengths, typed lengths, bitrate, memory), ReplayNames
+                     encoders, lengths, typed lengths, bitrate, memory), ReplayNames, HudPlan (overlay settings,
+                     text, placement, battery power), HudSensors (CPU temperature, GPU power, the sampler)
 src/.../             HubActivity, HubViewModel, GameSources, GameActions
-src/.../ui/          Theme, GamesPage, GameCard, Overlays (search, options), ReplayPage
+src/.../ui/          Theme, GamesPage, GameCard, Overlays (search, options, chips), ReplayPage, HudPage
 src/.../replay/      ReplayService, ScreenEncoder, SystemAudioEncoder, ReplaySaver, ReplayState, ReplayReceivers
+src/.../hud/         HudService, HudOverlay, HudState, HudBootReceiver
 etc/                 privileged and default permissions
 tools/typecheck.sh   compiles core and src on the host, no Android build
 ```
@@ -124,7 +177,7 @@ tools/typecheck.sh   compiles core and src on the host, no Android build
 
 `tools/typecheck.sh` compiles `core/` and `src/` with the tree's Kotlin compiler and Compose plugin against the
 prebuilt androidx jars and the framework, coroutines and MediaProvider jars of a previous build
-(`out/soong/.intermediates`). It builds no APK.
+(`out/soong/.intermediates`), with Task Manager's `core/` sources (`PcTaskManagerCore` in Soong). It builds no APK.
 
 ## Not done yet
 
@@ -135,6 +188,10 @@ prebuilt androidx jars and the framework, coroutines and MediaProvider jars of a
 - Play time and a "Continue" shelf (`UsageStatsManager` for Android games, the compositor's window focus for
   Linux ones).
 - Key mapper profiles edited from the hub.
+- Performance overlay: Linux games under "Games" (PcWayland's window activity would need to carry the app's
+  shortcut id), the processor's power, and SELinux rules for enforcing mode: the device is permissive, and
+  `platform_app` needs read access to `/proc/stat`, `/sys/class/hwmon`, `/sys/class/thermal` and the DRM card folders,
+  which carry the generic `sysfs` label (the same gap Task Manager has).
 - Each game of the Steam library on its own (a `steam_library` request to pc-containerd) and Flatpak games.
 
 ## License
@@ -149,3 +206,5 @@ Apache License 2.0 (`LICENSE`).
   taken.
 - [NVIDIA ShadowPlay](https://www.nvidia.com/en-us/geforce/geforce-experience/shadowplay/) and AMD ReLive: the
   idea of a replay that is always recording; no code or design was taken.
+- [MangoHud](https://github.com/flightlessmango/MangoHud): the idea of a performance overlay in a corner of the game;
+  no code or design was taken.

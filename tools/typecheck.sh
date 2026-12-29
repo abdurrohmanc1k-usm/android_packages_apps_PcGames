@@ -23,6 +23,7 @@ for a in $(cd "$M" && ls -d compose/*/* lifecycle/* activity/* savedstate/* navi
   done
 done
 
+# PcTaskManagerCore (the overlay's CPU and GPU readers) is compiled from its sources in the tree.
 # R with the string, plural and drawable ids the code uses.
 python3 - "$HERE/res" "$WORK/gen/R.kt" <<'PY'
 import sys, xml.etree.ElementTree as ET
@@ -52,5 +53,5 @@ CAP=""
 command -v systemd-run >/dev/null && systemd-run --user --scope -q true 2>/dev/null && CAP="systemd-run --user --scope -q -p MemoryMax=2G"
 $CAP env JAVA_OPTS="-Xmx1536m" nice -n 19 "$TOP/external/kotlinc/bin/kotlinc" -no-reflect -jvm-target 21 \
   -Xplugin="$TOP/external/kotlinc/lib/compose-compiler-plugin.jar" \
-  -cp "$CP" -d "$WORK/out" "$HERE/core/src" "$HERE/src" "$WORK/gen"
+  -cp "$CP" -d "$WORK/out" "$HERE/core/src" "$HERE/src" "$WORK/gen" "$TOP/packages/apps/PcTaskManager/core/src"
 echo "typecheck: ok"

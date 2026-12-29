@@ -144,6 +144,8 @@ private fun TopBar(model: HubViewModel) {
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = HubColors.text)
         Spacer(Modifier.weight(1f))
+        HudChip(onOpen = { model.show(Page.HUD) })
+        Spacer(Modifier.width(12.dp))
         ReplayChip(onOpen = { model.show(Page.REPLAY) })
     }
 }
