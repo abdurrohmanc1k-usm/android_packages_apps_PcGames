@@ -33,6 +33,16 @@ class GameSources(private val context: Context) {
         .onFailure { Log.w(TAG, "no art for ${game.key}: ${it.message}") }
         .getOrNull()
 
+    /**
+     * True when [packageName] is an Android game the hub lists: an app of the game category, or one the key mapper has a
+     * profile for. The performance overlay asks it when an app comes to the front. Reads a provider: off the main thread.
+     */
+    fun isAndroidGame(packageName: String): Boolean {
+        val info = runCatching { packages.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0)) }.getOrNull()
+            ?: return false
+        return isGame(info) || packageName in readKeyMapperProfiles()
+    }
+
     private fun readAndroidApps(): List<AndroidApp> {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packages.queryIntentActivities(launcher, PackageManager.ResolveInfoFlags.of(0))

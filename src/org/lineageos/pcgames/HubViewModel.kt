@@ -19,7 +19,7 @@ import org.lineageos.pcgames.core.Shelf
 class CardArt(val art: GameArt?, val colors: CoverColors)
 
 /** The hub's pages. */
-enum class Page { GAMES, REPLAY }
+enum class Page { GAMES, REPLAY, HUD }
 
 /** The hub's state: the games, the search, and the art of each game, read once and kept in memory. */
 class HubViewModel(application: Application) : AndroidViewModel(application) {

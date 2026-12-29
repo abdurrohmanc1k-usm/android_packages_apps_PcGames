@@ -6,11 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,5 +92,22 @@ fun OptionRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = if (isFocused) HubColors.night else HubColors.text)
+    }
+}
+
+/** A chip at the top of the games: a dot lit while the feature runs, its state, and the way to its page. */
+@Composable
+fun StatusChip(isOn: Boolean, text: String, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(HubColors.panel)
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (isOn) HubColors.ember else HubColors.muted))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = HubColors.text)
     }
 }

@@ -24,6 +24,16 @@
     <uses-permission android:name="android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Performance overlay: a trusted system overlay over the game (TYPE_SECURE_SYSTEM_OVERLAY, signature). -->
+    <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW" />
+    <!-- Performance overlay: the frame rate SurfaceFlinger counts for the game's task (privileged). -->
+    <uses-permission android:name="android.permission.ACCESS_FPS_COUNTER" />
+    <!-- Performance overlay: which task is in front, and when that changes (signature). -->
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
+    <!-- Performance overlay: hidden while the screen is locked (signature or privileged). -->
+    <uses-permission android:name="android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- Saving the replay from the system's shortcuts (ReplayCommandReceiver). Signature only: no other app may
          make the PC save what is on the screen. -->
     <permission
@@ -57,10 +67,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The controller's Home button (KeyGestureController) and the replay's notification. -->
+            <!-- The controller's Home button (KeyGestureController) and the replay's and the overlay's
+                 notifications. -->
             <intent-filter>
                 <action android:name="org.lineageos.pcgames.action.OPEN_HUB" />
                 <action android:name="org.lineageos.pcgames.action.REPLAY_SETTINGS" />
+                <action android:name="org.lineageos.pcgames.action.HUD_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -69,6 +81,24 @@
             android:name=".replay.ReplayService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- The performance overlay, for as long as it is on. -->
+        <service
+            android:name=".hud.HudService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Performance overlay over games" />
+        </service>
+
+        <receiver
+            android:name=".hud.HudBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".replay.ReplayBootReceiver"

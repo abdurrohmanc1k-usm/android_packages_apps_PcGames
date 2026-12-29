@@ -12,11 +12,13 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import org.lineageos.pcgames.ui.GamesPage
 import org.lineageos.pcgames.ui.GamesTheme
+import org.lineageos.pcgames.ui.HudPage
 import org.lineageos.pcgames.ui.ReplayPage
 
 /**
  * The game hub, full screen. It opens from its launcher icon, and from the controller's Home button once the
- * system sends ACTION_OPEN_HUB. The replay's notification opens its page (ACTION_REPLAY_SETTINGS).
+ * system sends ACTION_OPEN_HUB. The replay's and the performance overlay's notifications open their pages
+ * (ACTION_REPLAY_SETTINGS, ACTION_HUD_SETTINGS).
  */
 class HubActivity : ComponentActivity() {
     private val model by lazy { ViewModelProvider(this)[HubViewModel::class.java] }
@@ -24,6 +26,7 @@ class HubActivity : ComponentActivity() {
     private val pages: Map<Page, @androidx.compose.runtime.Composable (HubViewModel) -> Unit> = mapOf(
         Page.GAMES to { GamesPage(it) },
         Page.REPLAY to { ReplayPage(it) },
+        Page.HUD to { HudPage(it) },
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,12 +80,14 @@ class HubActivity : ComponentActivity() {
     )
 
     private fun showRequested(intent: Intent) {
-        model.show(if (intent.action == ACTION_REPLAY_SETTINGS) Page.REPLAY else Page.GAMES)
+        model.show(PAGES_BY_ACTION[intent.action] ?: Page.GAMES)
     }
 
     companion object {
         /** The hub from anywhere: the controller's Home button (KeyGestureController) sends it. */
         const val ACTION_OPEN_HUB = "org.lineageos.pcgames.action.OPEN_HUB"
         const val ACTION_REPLAY_SETTINGS = "org.lineageos.pcgames.action.REPLAY_SETTINGS"
+        const val ACTION_HUD_SETTINGS = "org.lineageos.pcgames.action.HUD_SETTINGS"
+        private val PAGES_BY_ACTION = mapOf(ACTION_REPLAY_SETTINGS to Page.REPLAY, ACTION_HUD_SETTINGS to Page.HUD)
     }
 }
