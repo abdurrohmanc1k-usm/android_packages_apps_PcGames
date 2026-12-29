@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import org.lineageos.pcgames.core.ReplayPlan
 import org.lineageos.pcgames.core.ReplayResolution
 import org.lineageos.pcgames.replay.ReplayState
 import org.lineageos.pcgames.replay.ReplayStatus
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 private val STATUS_TEXTS = mapOf(
     ReplayStatus.OFF to R.string.replay_status_off,
@@ -104,7 +104,7 @@ fun ReplayPage(model: HubViewModel) {
 
     Box(Modifier.fillMaxSize().background(HubColors.night)) {
         Column(
-            Modifier.padding(horizontal = 56.dp, vertical = 40.dp).width(600.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(horizontal = 56.dp, vertical = 40.dp).width(600.dp).desktopVerticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.replay_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = HubColors.text)
