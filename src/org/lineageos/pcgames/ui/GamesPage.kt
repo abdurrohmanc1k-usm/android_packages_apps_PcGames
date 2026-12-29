@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +60,7 @@ import org.lineageos.pcgames.R
 import org.lineageos.pcgames.core.Game
 import org.lineageos.pcgames.core.GameSource
 import org.lineageos.pcgames.core.Shelf
+import org.lineageos.pcui.scroll.desktopScroll
 
 private val SHELF_TITLES = mapOf(GameSource.ANDROID to R.string.shelf_android, GameSource.LINUX to R.string.shelf_linux)
 
@@ -196,7 +199,8 @@ private fun Library(shelves: List<Shelf>?, query: String, model: HubViewModel, o
         if (hasFocused) return@LaunchedEffect
         hasFocused = runCatching { first.requestFocus() }.isSuccess
     }
-    LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
+    val shelfList = rememberLazyListState()
+    LazyColumn(Modifier.desktopScroll(shelfList), state = shelfList, contentPadding = PaddingValues(bottom = 48.dp)) {
         items(shelves, key = { it.source }) { shelf ->
             Text(
                 stringResource(SHELF_TITLES.getValue(shelf.source)),
@@ -204,7 +208,10 @@ private fun Library(shelves: List<Shelf>?, query: String, model: HubViewModel, o
                 color = HubColors.text,
                 modifier = Modifier.padding(start = 56.dp, top = 12.dp),
             )
+            val gameRow = rememberLazyListState()
             LazyRow(
+                modifier = Modifier.desktopScroll(gameRow, Orientation.Horizontal),
+                state = gameRow,
                 contentPadding = PaddingValues(horizontal = 56.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(22.dp),
             ) {
